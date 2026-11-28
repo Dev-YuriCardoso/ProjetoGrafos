@@ -1,0 +1,43 @@
+name: Build Windows x64
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Compile ForjaDeReinos.exe
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Compile optimized Windows executable
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Package portable executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/ForjaDeReinos.exe dist/ForjaDeReinos.exe
+          Compress-Archive -Path dist/ForjaDeReinos.exe -DestinationPath dist/ForjaDeReinos-Windows-x64.zip -Force
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForjaDeReinos-Windows-x64
+          path: dist/ForjaDeReinos-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
