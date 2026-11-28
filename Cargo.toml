@@ -16,6 +16,7 @@ glam = "0.27"
 pollster = "0.3"
 wgpu = "0.19.4"
 winit = "0.29.15"
+naga = { version = "0.19.2", features = ["wgsl-in"] }
 
 [profile.release]
 opt-level = 3

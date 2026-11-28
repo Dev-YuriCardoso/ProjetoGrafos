@@ -1551,4 +1551,14 @@ mod tests {
         assert!(game.hero.velocity.y > 0.0);
         assert!(!game.hero.grounded);
     }
+
+    #[test]
+    fn wgsl_shader_parses_and_validates() {
+        let module = naga::front::wgsl::parse_str(SHADER).expect("shader WGSL precisa ser sintaticamente valido");
+        let mut validator = naga::valid::Validator::new(
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::all(),
+        );
+        validator.validate(&module).expect("shader precisa passar pela validacao de tipos e estagios");
+    }
 }
