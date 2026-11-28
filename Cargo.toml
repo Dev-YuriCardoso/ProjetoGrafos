@@ -1,0 +1,21 @@
+[package]
+name = "forja-de-reinos"
+version = "0.1.0"
+edition = "2021"
+description = "Protótipo nativo 3D de Forja de Reinos em Rust, sem engine"
+authors = ["Forja de Reinos"]
+license = "UNLICENSED"
+
+[[bin]]
+name = "ForjaDeReinos"
+path = "src/main.rs"
+
+[dependencies]
+minifb = "0.29"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
