@@ -1,21 +1,28 @@
-# Plano de migração do protótipo original
+# Revisão visual e técnica — Forja de Reinos
 
-## Já implementado nesta base Rust
+## Substituições principais
 
-- Aplicação nativa com loop principal e janela.
-- Rasterizador 3D próprio, com projeção em perspectiva e teste de profundidade.
-- Câmera orbital em terceira pessoa.
-- Movimentação relativa à câmera, corrida e ataque.
-- Personagem temporário montado por primitivas, HUD e cenário medieval procedural.
-- Workflow para gerar um ZIP Windows x64 automaticamente.
+- Rasterizador 3D CPU/minifb removido.
+- Renderização direta via `wgpu`, com depth buffer, buffers de vértices e shaders WGSL.
+- Janela/entrada reescritas com `winit`.
+- Câmera em terceira pessoa suavizada, com órbita de mouse e zoom.
+- Cena recomposta com terreno em malha, praça de pedra, fonte, água animada, bosque, árvores outonais, pinheiros, flores, ruínas e chalé.
+- Herói reconstruído com proporções chibi, túnica, cachecol, botas, espada e escudo; movimento, salto e golpe.
+- HUD atualizado com vida, fôlego, objetivo, três runas, minimapa e dicas contextuais.
+- Colisões simples, limite de mundo, interação com runas e efeitos de partículas.
+- Workflow agora executa formatação, `cargo check`, testes e build Windows x64.
 
-## Ainda pendente para equivalência com o protótipo C++
+## Validações automáticas
 
-1. Portar o parser de `catalog.txt`, `geo.bin` e `textures.bin`.
-2. Recriar materiais e amostragem de texturas.
-3. Portar esqueleto, matrizes inversas de bind e amostragem dos clips de animação.
-4. Substituir o herói e os objetos procedurais pelos modelos originais.
-5. Implementar novamente água, sombras, transparência/cutout, partículas e efeitos.
-6. Validar desempenho e qualidade em Windows real.
+O CI valida que a geometria gerada possui dados finitos, que o mundo possui uma quantidade razoável de vértices e que o estado inicial do jogo está consistente. Também compila para Windows x64 no GitHub Actions.
 
-A etapa atual é uma base Rust funcional e independente; ela não afirma ter concluído esses itens pendentes.
+## Ainda não convertido do pacote C++ original
+
+O formato proprietário `catalog.txt`, `geo.bin` e `textures.bin`, o skinning esquelético dos personagens e os clips originais continuam pendentes de portabilidade. Esta versão usa geometria procedural, em vez de fingir que os assets originais já estão no runtime Rust.
+
+## Limitações/bugs conhecidos
+
+- Sem áudio, salvamento, sistema de inventário, inimigos ou campanha longa.
+- Colisores são aproximados por círculos e não substituem colisão contínua de malha.
+- Sombras são principalmente iluminação/oclusão estilizada, não shadow maps completos.
+- A validação de CI compila o binário Windows, mas não substitui teste manual em placas Intel, AMD e NVIDIA.

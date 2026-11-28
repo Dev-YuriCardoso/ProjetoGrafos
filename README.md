@@ -1,49 +1,62 @@
-# Forja de Reinos — Rust nativo
+# Forja de Reinos — A Lenda da Fonte
 
-Protótipo 3D nativo escrito em Rust, sem Unity, Unreal, Godot ou outra engine. O renderizador desta primeira etapa é um rasterizador 3D próprio em CPU; `minifb` é usado somente para criar a janela e ler teclado/mouse.
+Aventura 3D nativa em Rust, sem Unity, Unreal, Godot ou engine de jogos. O projeto usa `wgpu` diretamente para conversar com a GPU e `winit` para janela e eventos do sistema operacional. A cena, o personagem, as estruturas, as partículas e o HUD são gerados no próprio código; não há arquivos externos obrigatórios para abrir o jogo.
 
 ## Executar no Windows
 
-O GitHub Actions compila automaticamente para Windows x64 a cada envio à branch `main`.
+A cada envio para `main`, o GitHub Actions valida o código e compila um pacote Windows x64.
 
 1. Abra a aba **Actions** deste repositório.
-2. Entre no workflow **Build Windows x64** e abra a execução mais recente com status verde.
-3. Na seção **Artifacts**, baixe `ForjaDeReinos-Windows-x64`.
+2. Entre na execução mais recente de **Build Forja de Reinos** com status verde.
+3. Em **Artifacts**, baixe `ForjaDeReinos-Windows-x64`.
 4. Extraia o ZIP e execute `ForjaDeReinos.exe`.
 
-O computador usado para jogar não precisa ter Rust, Cargo, Visual Studio ou uma engine instalada. O executável usa apenas APIs nativas do Windows e bibliotecas vinculadas na compilação.
+O computador usado para jogar não precisa ter Rust, Cargo, Visual Studio ou uma engine instalada. O jogo requer um driver gráfico compatível com DirectX 12 ou Vulkan, normalmente fornecido pelo driver da placa de vídeo.
 
 ## Controles
 
-| Ação | Teclas / mouse |
+| Ação | Controle |
 |---|---|
 | Movimentar | `W A S D` ou setas |
-| Correr | `Shift` + movimento |
-| Atacar | `J`, `Espaço` ou clique esquerdo |
-| Girar câmera | `Q` / `E` ou arrastar com botão direito |
-| Aproximar / afastar câmera | `=` / `-` |
+| Correr | `Shift` + movimento (consome fôlego) |
+| Pular | `Espaço` |
+| Golpe de espada | `J` ou clique esquerdo |
+| Despertar uma runa próxima | `E` |
+| Orbitar a câmera | Botão direito + arrastar |
+| Ajustar a câmera | `Q` / `C` |
+| Zoom | Roda do mouse |
 | Sair | `Esc` |
 
-## Estado desta migração
+## O que existe nesta versão
 
-Esta é a **primeira base jogável em Rust**: janela nativa, loop de jogo, câmera em terceira pessoa, movimentação, corrida, ataque com espada, HUD de vida e cenário medieval procedural (praça, fonte rúnica, cristais, chalé, floresta, pedras e tochas).
+- Vale medieval estilizado com praça de pedra, fonte rúnica, lago, chalé, ruínas, penhascos e bosque.
+- Árvores de copas verdes e outonais, pinheiros, flores, relva, pedras e tochas com chamas emissivas.
+- Céu em gradiente, nuvens, neblina atmosférica, iluminação direcional e água animada.
+- Herói em estilo chibi com túnica, botas, cachecol, espada e escudo; animação de caminhada, corrida, salto e golpe.
+- Câmera orbital suave, zoom, colisões simples do personagem com estruturas e limites do vale.
+- Objetivo de exploração: encontrar e despertar três runas; partículas e mensagem de conclusão.
+- HUD de corações, fôlego, objetivo, progresso das runas e minimapa.
 
-O projeto C++ original fornecido na conversa contém um formato próprio de assets (`catalog.txt`, `geo.bin`, `textures.bin`) e dados de esqueleto/animação. A leitura desses pools, o skinning e a reprodução exata dos modelos, texturas e animações originais ainda não foram portados para Rust nesta primeira etapa. O personagem e os objetos desta base são geometria procedural temporária, não os modelos originais. Não confunda este primeiro build com a conversão completa do protótipo C++.
+## Arquitetura
 
-## Tecnologia
-
-- Rust 2021
-- `minifb` apenas para janela/entrada — não é uma engine de jogo
-- Rasterização 3D própria em software
-- Compilação Windows x64 feita pelo GitHub Actions
-- Runtime sem assets externos nesta etapa
+- `wgpu`: API gráfica de baixo nível. Não é engine de jogo.
+- `winit`: janela e entrada nativas.
+- `glam`: vetores, quaternions e matrizes.
+- `bytemuck`: dados de vértices e uniformes enviados à GPU.
+- `src/main.rs`: geometria, mundo, personagem, física simples, câmera, interface e renderização.
+- `.github/workflows/windows-build.yml`: validação e compilação Windows x64 na nuvem.
 
 ## Build local (opcional)
 
-Para desenvolvimento, com Rust instalado:
+Com Rust stable instalado para desenvolvimento:
 
 ```powershell
+cargo fmt --all
+cargo check --all-targets
+cargo test --all-targets
 cargo run --release
 ```
 
-Para quem só quer jogar, não é necessário instalar ferramentas: baixe o ZIP de **Artifacts** gerado pelo workflow.
+## Limites conhecidos
+
+Esta revisão substitui o rasterizador CPU da primeira migração por renderização GPU e amplia bastante a cena e a jogabilidade. Ainda é uma aventura procedural independente: os modelos, texturas e clips de animação do pacote C++ original não foram convertidos para o novo formato Rust nesta revisão. Também não há áudio, salvamento, inimigos ou campanha longa. As colisões são aproximadas e o executável precisa ser testado em diferentes GPUs Windows para validar compatibilidade e desempenho fora do runner de CI.
