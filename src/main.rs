@@ -5,7 +5,7 @@
 //! Toda a cena é construída proceduralmente e não depende de assets externos.
 
 use bytemuck::{Pod, Zeroable};
-use glam::{EulerRot, Mat4, Quat, Vec2, Vec3, Vec4};
+use glam::{EulerRot, Mat4, Quat, Vec2, Vec3};
 use std::{collections::HashSet, sync::Arc, time::Instant};
 use wgpu::util::DeviceExt;
 use winit::{
@@ -516,8 +516,8 @@ fn build_lake(target: &mut Vec<Object>, dynamic: &mut Vec<Object>) {
     let rings = 5;
     let segments = 56;
     for ring in 0..rings {
-        let r0 = 1.0 + ring as f32 * 0.20;
-        let r1 = 1.0 + (ring + 1) as f32 * 0.20;
+        let r0 = ring as f32 * 0.20;
+        let r1 = (ring + 1) as f32 * 0.20;
         for s in 0..segments {
             let a = s as f32 * std::f32::consts::TAU / segments as f32;
             let b = (s + 1) as f32 * std::f32::consts::TAU / segments as f32;
@@ -581,13 +581,16 @@ fn build_world() -> (Vec<GpuVertex>, Vec<Object>, Vec<Vec3>) {
     ];
     for (i, (x, z, s, autumn)) in trees.iter().enumerate() {
         let pos = Vec3::new(*x, terrain_height(*x, *z), *z);
+        add_object(&mut static_objects, Mesh::ellipsoid(Vec3::new(1.12 * *s, 0.035, 0.94 * *s), 4, 10, Color::rgb(48, 76, 58)), pos + Vec3::Y * 0.035, Vec3::ZERO, Vec3::ONE, 0.0);
         build_tree(&mut static_objects, pos, *s, *autumn, i as f32 * 0.7);
         obstacles.push(Vec3::new(*x, *z, 1.3 * s));
     }
     let pines = [(-27.0, -2.0), (-20.0, 32.0), (26.0, 28.0), (28.0, 17.0), (7.0, 34.0), (-8.0, -20.0), (18.0, -18.0)];
     for (i, (x, z)) in pines.iter().enumerate() {
         let pos = Vec3::new(*x, terrain_height(*x, *z), *z);
-        build_pine(&mut static_objects, pos, 0.9 + (i % 3) as f32 * 0.2, i as f32 * 0.5);
+        let size = 0.9 + (i % 3) as f32 * 0.2;
+        add_object(&mut static_objects, Mesh::ellipsoid(Vec3::new(0.88 * size, 0.03, 0.82 * size), 4, 9, Color::rgb(48, 76, 58)), pos + Vec3::Y * 0.035, Vec3::ZERO, Vec3::ONE, 0.0);
+        build_pine(&mut static_objects, pos, size, i as f32 * 0.5);
         obstacles.push(Vec3::new(*x, *z, 0.9));
     }
 
@@ -611,7 +614,7 @@ fn build_world() -> (Vec<GpuVertex>, Vec<Object>, Vec<Vec3>) {
             0 => Color::rgb(248, 157, 175), 1 => Color::rgb(245, 208, 112), 2 => Color::rgb(177, 154, 235),
             3 => Color::rgb(239, 235, 213), _ => Color::rgb(238, 129, 97),
         };
-        add_flower(&mut static_objects, Vec3::new(x, terrain_height(x, z), z), 0.65 + hash2(i, 32) * 0.6, color, i);
+        add_flower(&mut static_objects, Vec3::new(x, terrain_height(x, z), z), 0.65 + hash2(i, 32) * 0.6, color, i as usize);
     }
     for i in 0..35 {
         let x = (hash2(i, 61) - 0.5) * 50.0;
@@ -922,6 +925,8 @@ impl Game {
         let hair = Color::rgb(112, 67, 45);
         let gold = Color::rgb(225, 184, 91);
         let metal = Color::rgb(197, 213, 219);
+        // Sombra de contato estilizada sob o herói.
+        draw(out, Mesh::ellipsoid(Vec3::new(0.48, 0.018, 0.36), 4, 8, Color::rgb(49, 71, 56)), root + Vec3::Y * 0.035, Vec3::ZERO, Vec3::ONE);
         // Botas e pernas articuladas.
         for side in [-1.0_f32, 1.0] {
             let swing = if side < 0.0 { stride } else { -stride };
@@ -992,12 +997,12 @@ impl UiBuilder {
         let x1 = (x + w) / screen.x * 2.0 - 1.0;
         let y0 = 1.0 - y / screen.y * 2.0;
         let y1 = 1.0 - (y + h) / screen.y * 2.0;
-        let c = color;
-        let a = Vec3::new(x0, y0, 0.0); let b = Vec3::new(x1, y0, 0.0); let d = Vec3::new(x0, y1, 0.0); let e = Vec3::new(x1, y1, 0.0);
+        let c = color;        let a = Vec3::new(x0, y0, 0.0); let b = Vec3::new(x1, y0, 0.0); let d = Vec3::new(x0, y1, 0.0); let e = Vec3::new(x1, y1, 0.0);
         self.vertices.push(GpuVertex::new(a, Vec3::Z, c, 0.0)); self.vertices.push(GpuVertex::new(d, Vec3::Z, c, 0.0)); self.vertices.push(GpuVertex::new(b, Vec3::Z, c, 0.0));
         self.vertices.push(GpuVertex::new(b, Vec3::Z, c, 0.0)); self.vertices.push(GpuVertex::new(d, Vec3::Z, c, 0.0)); self.vertices.push(GpuVertex::new(e, Vec3::Z, c, 0.0));
     }
-    fn panel(&mut self, x: f32, y: f32, w: f32, h: f32, screen: Vec2) {        self.rect(x + 3.0, y + 4.0, w, h, Color::rgb(15, 32, 35), screen);
+    fn panel(&mut self, x: f32, y: f32, w: f32, h: f32, screen: Vec2) {
+        self.rect(x + 3.0, y + 4.0, w, h, Color::rgb(15, 32, 35), screen);
         self.rect(x, y, w, h, Color::rgb(27, 49, 47), screen);
         self.rect(x + 2.0, y + 2.0, w - 4.0, 2.0, Color::rgb(119, 151, 120), screen);
     }
@@ -1181,10 +1186,13 @@ fn fs_main(input: FragmentIn) -> @location(0) vec4<f32> {
     if (!input.front_facing) { n = -n; }
     let sun = normalize(globals.sun_time.xyz);
     let ndl = max(dot(n, sun), 0.0);
-    let wrap = max((dot(n, sun) + 0.25) / 1.25, 0.0) * 0.25;
-    let ambient = mix(vec3<f32>(0.22, 0.29, 0.22), vec3<f32>(0.56, 0.69, 0.66), clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-    let light = ambient + vec3<f32>(1.0, 0.91, 0.77) * (0.70 * ndl + wrap);
-    var color = input.color.rgb * light + input.color.rgb * max(input.color.a, 0.0) * 1.15;
+    let wrap = max((dot(n, sun) + 0.25) / 1.25, 0.0) * 0.22;
+    let ambient = mix(vec3<f32>(0.23, 0.30, 0.24), vec3<f32>(0.59, 0.70, 0.70), clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+    let band = select(0.58, select(0.82, 1.04, ndl > 0.72), ndl > 0.28);
+    let light = ambient + vec3<f32>(1.0, 0.92, 0.79) * (0.68 * band + wrap);
+    let view_dir = normalize(globals.camera.xyz - input.world);
+    let rim = pow(1.0 - max(dot(n, view_dir), 0.0), 3.0) * 0.075;
+    var color = input.color.rgb * light + input.color.rgb * max(input.color.a, 0.0) * 1.2 + vec3<f32>(0.54, 0.78, 0.77) * rim;
     if (input.color.a < -0.5) { color = input.color.rgb; }
     let dist = distance(input.world, globals.camera.xyz);
     let fog = select(smoothstep(globals.fog.w, globals.fog.w + 42.0, dist), 0.0, input.color.a < -0.5);
@@ -1519,5 +1527,28 @@ mod tests {
         let b = -3.10_f32;
         let mid = a.lerp_angle(b, 0.5);
         assert!(mid.abs() > 3.0, "a interpolação deve cruzar o limite de PI pelo caminho curto");
+    }
+
+    #[test]
+    fn waking_three_runes_completes_the_objective() {
+        let mut game = Game::new();
+        for i in 0..3 {
+            let p = game.crystal_positions[i];
+            game.hero.pos = Vec3::new(p.x, terrain_height(p.x, p.z), p.z - 1.8);
+            game.interact_crystal();
+            assert!(game.crystals[i], "a runa {i} deveria ser ativada ao chegar perto");
+        }
+        assert!(game.objective_complete);
+        assert_eq!(game.crystals, [true, true, true]);
+    }
+
+    #[test]
+    fn jump_starts_only_when_grounded() {
+        let mut game = Game::new();
+        let mut input = InputState::default();
+        input.just_pressed.insert(winit::keyboard::KeyCode::Space);
+        game.update(1.0 / 60.0, &input);
+        assert!(game.hero.velocity.y > 0.0);
+        assert!(!game.hero.grounded);
     }
 }
