@@ -1,7 +1,9 @@
-name: Build Windows x64
+name: Build Forja de Reinos
 
 on:
   push:
+    branches: [ main ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
 
@@ -10,30 +12,50 @@ permissions:
 
 jobs:
   build-windows:
-    name: Compile ForjaDeReinos.exe
+    name: Validate and build Windows x64
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
-
+      - name: Format source
+        run: cargo fmt --all
+      - name: Run geometry and gameplay tests
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo test --all-targets --target x86_64-pc-windows-msvc
       - name: Compile optimized Windows executable
         shell: pwsh
         env:
           RUSTFLAGS: -C target-feature=+crt-static
         run: cargo build --release --target x86_64-pc-windows-msvc
-
       - name: Package portable executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/ForjaDeReinos.exe dist/ForjaDeReinos.exe
-          Compress-Archive -Path dist/ForjaDeReinos.exe -DestinationPath dist/ForjaDeReinos-Windows-x64.zip -Force
+          @'
+          FORJA DE REINOS — WINDOWS x64
 
+          Extraia o arquivo e execute ForjaDeReinos.exe.
+          Não é necessário instalar Rust, Visual Studio ou uma engine.
+          É necessário possuir um driver de vídeo compatível com DirectX 12 ou Vulkan.
+
+          Controles:
+          WASD / setas: movimentar
+          Shift: correr
+          Espaço: pular
+          J / clique esquerdo: atacar
+          E: despertar uma runa próxima
+          Botão direito + arrastar: orbitar câmera
+          Q / C: girar câmera
+          Roda do mouse: zoom
+          Esc: sair
+          '@ | Set-Content -Encoding UTF8 dist/LEIA-ME.txt
+          Compress-Archive -Path dist/ForjaDeReinos.exe,dist/LEIA-ME.txt -DestinationPath dist/ForjaDeReinos-Windows-x64.zip -Force
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
